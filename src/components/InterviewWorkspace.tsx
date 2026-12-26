@@ -317,24 +317,28 @@ export function InterviewWorkspace() {
               title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
                 theme === "dark"
-                  ? "border-orange-300 bg-[#343840] text-orange-200"
-                  : "border-slate-900 bg-white text-slate-800"
+                  ? "border-amber-300 bg-amber-300 text-slate-950 shadow-[0_0_14px_rgba(252,211,77,0.35)]"
+                  : "border-slate-900 bg-slate-950 text-white shadow-[3px_3px_0_#0f172a]"
               }`}
             >
               {theme === "dark" ? (
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" />
                 </svg>
               ) : (
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
                 </svg>
               )}
             </button>
             <div
               aria-label="AI interview active"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-900 bg-emerald-100 shadow-[3px_3px_0_#0f172a]"
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 ${
+                theme === "dark"
+                  ? "border-emerald-300 bg-emerald-300 text-slate-950 shadow-[3px_3px_0_#64748b]"
+                  : "border-slate-900 bg-emerald-100 text-slate-950 shadow-[3px_3px_0_#0f172a]"
+              }`}
             >
             <svg
               aria-hidden="true"
@@ -527,7 +531,9 @@ export function InterviewWorkspace() {
         )}
 
         {feedback && (
-          <section className="mt-7 border-t border-slate-300 pt-6">
+          <section className={`mt-7 border-t pt-6 ${
+            theme === "dark" ? "border-slate-600" : "border-slate-300"
+          }`}>
             <div className="flex items-center justify-between gap-3">
               <h2 className={`text-2xl font-semibold ${theme === "dark" ? "text-slate-100" : "text-slate-950"}`}>
                 4. Your AI Feedback
@@ -535,26 +541,42 @@ export function InterviewWorkspace() {
               <button
                 type="button"
                 onClick={speakFeedback}
-                className="rounded-full border-2 border-slate-900 bg-white px-4 py-2 text-sm font-semibold"
+                className={`rounded-full border-2 px-4 py-2 text-sm font-semibold ${
+                  theme === "dark"
+                    ? "border-orange-300 bg-[#343840] text-orange-200"
+                    : "border-slate-900 bg-white text-slate-950"
+                }`}
               >
                 {isSpeaking ? "Stop voice" : "Listen"}
               </button>
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border-2 border-slate-900 bg-emerald-100 px-4 py-5 text-center">
+              <div className={`rounded-2xl border-2 px-4 py-5 text-center ${
+                theme === "dark"
+                  ? "border-emerald-400/70 bg-emerald-950/70 text-emerald-100"
+                  : "border-slate-900 bg-emerald-100 text-slate-950"
+              }`}>
                 <p className="text-sm font-semibold">Technical accuracy</p>
                 <p className="mt-2 text-2xl font-bold">
                   {feedbackScores?.technicalAccuracy ?? 0}/10
                 </p>
               </div>
-              <div className="rounded-2xl border-2 border-slate-900 bg-sky-100 px-4 py-5 text-center">
+              <div className={`rounded-2xl border-2 px-4 py-5 text-center ${
+                theme === "dark"
+                  ? "border-sky-400/70 bg-sky-950/70 text-sky-100"
+                  : "border-slate-900 bg-sky-100 text-slate-950"
+              }`}>
                 <p className="text-sm font-semibold">Communication</p>
                 <p className="mt-2 text-2xl font-bold">
                   {feedbackScores?.communication ?? 0}/10
                 </p>
               </div>
-              <div className="rounded-2xl border-2 border-slate-900 bg-orange-100 px-4 py-5 text-center">
+              <div className={`rounded-2xl border-2 px-4 py-5 text-center ${
+                theme === "dark"
+                  ? "border-orange-400/70 bg-orange-950/70 text-orange-100"
+                  : "border-slate-900 bg-orange-100 text-slate-950"
+              }`}>
                 <p className="text-sm font-semibold">Missing concepts</p>
                 <p className="mt-2 text-2xl font-bold">
                   {feedbackScores?.missingConcepts ?? 0}
@@ -562,7 +584,11 @@ export function InterviewWorkspace() {
               </div>
             </div>
 
-            <div className="mt-4 whitespace-pre-wrap rounded-2xl border-2 border-slate-900 bg-slate-50 px-5 py-5 leading-7 text-slate-700">
+            <div className={`mt-4 whitespace-pre-wrap rounded-2xl border-2 px-5 py-5 leading-7 ${
+              theme === "dark"
+                ? "border-slate-500 bg-[#292d33] text-slate-200"
+                : "border-slate-900 bg-slate-50 text-slate-700"
+            }`}>
               {feedback}
             </div>
           </section>
