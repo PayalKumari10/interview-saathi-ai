@@ -13,6 +13,8 @@ Practice Java, Python, JavaScript, React, and HR interviews in English, Hindi, o
 - Sarvam Saaras v4 speech-to-text for recorded answers
 - Sarvam Bulbul v3 text-to-speech for feedback playback
 - AI feedback with technical accuracy, communication, and missing-concept scores
+- Role-aware interview questions and 10 daily successful answer evaluations
+- Daily credit indicator, Skip Question, and Next Question controls
 - Responsive dark and light themes
 - Server-side Sarvam API key handling
 
@@ -68,6 +70,20 @@ Recording is sent to the Next.js backend and transcribed with Sarvam Saaras v4. 
 - `src/components/InterviewWorkspace.tsx` - interview interface and voice interactions
 - `src/app/api/interview/route.ts` - secure Sarvam chat, speech-to-text, and text-to-speech API routes
 - `src/app/globals.css` - global and theme styles
+- `src/lib/dailyCredits.ts` - server-side IST daily practice quota storage
+
+## Daily Practice Credits
+
+The app uses an HTTP-only signed anonymous session cookie to identify practice
+users. Credits and duplicate submission IDs are stored in
+`.data/daily-credits.json` by the local server implementation. This file is
+excluded from Git and should not be used as the source of truth for production
+serverless deployments.
+
+For a durable deployment, replace the file store with a persistent database and
+use an atomic transaction or compare-and-increment operation for quota updates.
+A signed cookie still does not replace real authentication; the remaining
+identity is anonymous until authentication is added.
 
 ## Scripts
 

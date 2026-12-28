@@ -10,7 +10,39 @@ type FeedbackScores = {
   missingConcepts: number;
 };
 
-const topics = ["Java", "Python", "JavaScript", "React", "HR"];
+type FeedbackSections = {
+  whatYouDidWell: string;
+  whatIsMissingOrIncorrect: string;
+  howToImprove: string;
+  betterSampleAnswer: string;
+  practicalExamples: string;
+};
+
+type DailyCredits = {
+  used: number;
+  remaining: number;
+  limit: number;
+  resetAt: string;
+};
+
+const topics = [
+  "Java",
+  "Python",
+  "JavaScript",
+  "React",
+  "HR",
+  "C++",
+  "Computer Networks",
+  "Operating Systems",
+  "DBMS",
+  "System Design",
+  "Cloud Computing",
+  "DevOps",
+  "AI/ML",
+  "Generative AI",
+  "AI Engineering",
+];
+const roles = ["SDE", "Cloud Engineer", "DevOps Engineer", "Data Engineer", "AI Engineer"];
 const languages = ["English", "Hindi", "Hinglish"];
 
 const topicStyles: Record<string, string> = {
@@ -19,25 +51,40 @@ const topicStyles: Record<string, string> = {
   JavaScript: "border-amber-300 bg-amber-100",
   React: "border-violet-300 bg-violet-100",
   HR: "border-pink-300 bg-pink-100",
+  "C++": "border-blue-300 bg-blue-100",
+  "Computer Networks": "border-cyan-300 bg-cyan-100",
+  "Operating Systems": "border-indigo-300 bg-indigo-100",
+  DBMS: "border-teal-300 bg-teal-100",
+  "System Design": "border-orange-300 bg-orange-100",
+  "Cloud Computing": "border-sky-300 bg-sky-100",
+  DevOps: "border-purple-300 bg-purple-100",
+  "AI/ML": "border-fuchsia-300 bg-fuchsia-100",
+  "Generative AI": "border-rose-300 bg-rose-100",
+  "AI Engineering": "border-lime-300 bg-lime-100",
 };
 
 export function InterviewWorkspace() {
   const [topic, setTopic] = useState("Java");
+  const [role, setRole] = useState("");
   const [language, setLanguage] = useState("English");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState("");
   const [feedbackScores, setFeedbackScores] = useState<FeedbackScores | null>(null);
+  const [feedbackSections, setFeedbackSections] = useState<FeedbackSections | null>(null);
   const [loadingAction, setLoadingAction] = useState<InterviewAction | null>(null);
   const [error, setError] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [credits, setCredits] = useState<DailyCredits | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const spokenAudioRef = useRef<HTMLAudioElement | null>(null);
   const spokenUrlRef = useRef("");
+  const evaluationSubmissionRef = useRef("");
+  const questionGenerationRef = useRef(false);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("interview-saathi-theme");
@@ -63,16 +110,37 @@ export function InterviewWorkspace() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  useEffect(() => {
+    void fetch("/api/interview")
+      .then((response) => response.json())
+      .then((data: { credits?: DailyCredits }) => {
+        if (data.credits) setCredits(data.credits);
+      })
+      .catch(() => {
+        setError("Could not load your daily practice credits.");
+      });
+  }, []);
+
   async function callInterviewAPI(
     action: InterviewAction,
     selectedTopic = topic,
     selectedLanguage = language,
   ) {
+    if (action === "question") {
+      if (questionGenerationRef.current) return;
+      questionGenerationRef.current = true;
+    }
+    if (action === "feedback") {
+      if (evaluationSubmissionRef.current) return;
+      evaluationSubmissionRef.current =
+        `${selectedTopic}:${selectedLanguage}:${question}:${answer}`.slice(0, 240);
+    }
     setLoadingAction(action);
     setError("");
     if (action === "feedback") {
       setFeedback("");
       setFeedbackScores(null);
+      setFeedbackSections(null);
       window.speechSynthesis?.cancel();
       setIsSpeaking(false);
     }
@@ -85,9 +153,14 @@ export function InterviewWorkspace() {
           action,
           topic: selectedTopic,
           language: selectedLanguage,
+          role: role || undefined,
           question,
           answer,
           text: feedback,
+          submissionId:
+            action === "feedback"
+              ? evaluationSubmissionRef.current
+              : undefined,
         }),
       });
       const data = (await response.json()) as {
@@ -97,7 +170,17 @@ export function InterviewWorkspace() {
         technicalAccuracy?: number;
         communication?: number;
         missingConcepts?: number;
+        credits?: DailyCredits;
+        whatYouDidWell?: string;
+        whatIsMissingOrIncorrect?: string;
+        howToImprove?: string;
+        betterSampleAnswer?: string;
+        practicalExamples?: string;
       };
+
+      if (data.credits) {
+        setCredits(data.credits);
+      }
 
       if (!response.ok) {
         throw new Error(data.error || "Something went wrong.");
@@ -134,6 +217,7 @@ export function InterviewWorkspace() {
         setAnswer("");
         setFeedback("");
         setFeedbackScores(null);
+        setFeedbackSections(null);
       } else {
         setFeedback(data.result || "");
         setFeedbackScores({
@@ -141,6 +225,21 @@ export function InterviewWorkspace() {
           communication: data.communication ?? 8,
           missingConcepts: data.missingConcepts ?? 2,
         });
+        setFeedbackSections(
+          data.whatYouDidWell ||
+          data.whatIsMissingOrIncorrect ||
+          data.howToImprove ||
+          data.betterSampleAnswer ||
+          data.practicalExamples
+            ? {
+                whatYouDidWell: data.whatYouDidWell || "",
+                whatIsMissingOrIncorrect: data.whatIsMissingOrIncorrect || "",
+                howToImprove: data.howToImprove || "",
+                betterSampleAnswer: data.betterSampleAnswer || "",
+                practicalExamples: data.practicalExamples || "",
+              }
+            : null,
+        );
       }
     } catch (caughtError) {
       setError(
@@ -150,12 +249,32 @@ export function InterviewWorkspace() {
       );
     } finally {
       setLoadingAction(null);
+      questionGenerationRef.current = false;
+      evaluationSubmissionRef.current = "";
     }
   }
 
   function handleQuestionRequest(event: FormEvent) {
     event.preventDefault();
     void callInterviewAPI("question");
+  }
+
+  function skipQuestion() {
+    setQuestion("");
+    setAnswer("");
+    setFeedback("");
+    setFeedbackScores(null);
+    setFeedbackSections(null);
+  }
+
+  function resetResetTime(resetAt: string) {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "numeric",
+      minute: "2-digit",
+      day: "numeric",
+      month: "short",
+    }).format(new Date(resetAt));
   }
 
   async function transcribeRecording() {
@@ -357,6 +476,39 @@ export function InterviewWorkspace() {
           </div>
         </header>
 
+        {credits && (
+          <div className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+            credits.remaining === 0
+              ? theme === "dark"
+                ? "border-orange-400 bg-orange-950/50 text-orange-100"
+                : "border-orange-500 bg-orange-50 text-orange-800"
+              : theme === "dark"
+                ? "border-slate-500 bg-[#292d33] text-slate-200"
+                : "border-slate-300 bg-slate-50 text-slate-700"
+          }`}>
+            <span>
+              Daily Practice: {credits.used}/{credits.limit} used | {credits.remaining} remaining
+            </span>
+            {credits.remaining === 0 && (
+              <span>Next reset: {resetResetTime(credits.resetAt)} IST</span>
+            )}
+          </div>
+        )}
+
+        {credits?.remaining === 0 && (
+          <p
+            role="status"
+            className={`mt-3 rounded-2xl border-2 px-4 py-3 text-sm font-semibold ${
+              theme === "dark"
+                ? "border-emerald-400/70 bg-emerald-950/40 text-emerald-100"
+                : "border-emerald-500 bg-emerald-50 text-slate-800"
+            }`}
+          >
+            You&apos;ve completed your 10 practice answers for today! Great work.
+            Come back tomorrow to continue improving your interview skills.
+          </p>
+        )}
+
         <form onSubmit={handleQuestionRequest}>
           <h2 className={`mt-6 text-2xl font-semibold ${theme === "dark" ? "text-slate-100" : "text-slate-950"}`}>
             1. Choose your interview
@@ -372,6 +524,7 @@ export function InterviewWorkspace() {
                   setAnswer("");
                   setFeedback("");
                   setFeedbackScores(null);
+                  setFeedbackSections(null);
                   void callInterviewAPI("question", item, language);
                 }}
                 className={`flex min-h-20 items-center gap-3 rounded-2xl border-2 px-4 text-left text-lg font-semibold transition sm:px-6 sm:text-xl ${
@@ -401,6 +554,45 @@ export function InterviewWorkspace() {
           </div>
 
           <h2 className={`mt-7 text-2xl font-semibold ${theme === "dark" ? "text-slate-100" : "text-slate-950"}`}>
+            Role (optional)
+          </h2>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => setRole("")}
+              className={`rounded-full border-2 px-5 py-2.5 text-center font-semibold transition ${
+                role === ""
+                  ? theme === "dark"
+                    ? "border-orange-400 bg-orange-950/70 text-orange-100"
+                    : "border-orange-500 bg-orange-100 text-slate-950"
+                  : theme === "dark"
+                    ? "border-slate-500 bg-[#292d33] text-slate-100"
+                    : "border-slate-400 bg-white text-slate-950"
+              }`}
+            >
+              Any Role
+            </button>
+            {roles.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setRole(item)}
+                className={`rounded-full border-2 px-5 py-2.5 text-center font-semibold transition ${
+                  role === item
+                    ? theme === "dark"
+                      ? "border-orange-400 bg-orange-950/70 text-orange-100"
+                      : "border-orange-500 bg-orange-100 text-slate-950"
+                    : theme === "dark"
+                      ? "border-slate-500 bg-[#292d33] text-slate-100"
+                      : "border-slate-400 bg-white text-slate-950"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          <h2 className={`mt-7 text-2xl font-semibold ${theme === "dark" ? "text-slate-100" : "text-slate-950"}`}>
             2. Select your language
           </h2>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -414,6 +606,7 @@ export function InterviewWorkspace() {
                   setAnswer("");
                   setFeedback("");
                   setFeedbackScores(null);
+                  setFeedbackSections(null);
                   void callInterviewAPI("question", topic, item);
                 }}
                 className={`min-w-32 rounded-full border-2 px-5 py-2.5 text-center font-semibold transition ${
@@ -455,6 +648,34 @@ export function InterviewWorkspace() {
                 : "border-slate-900 bg-sky-50"
             }`}>
               {question}
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={skipQuestion}
+                disabled={loadingAction !== null}
+                className={`rounded-xl border-2 px-4 py-3 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  theme === "dark"
+                    ? "border-slate-500 bg-[#292d33] text-slate-100"
+                    : "border-slate-900 bg-white text-slate-950"
+                }`}
+              >
+                Skip Question
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAnswer("");
+                  setFeedback("");
+                  setFeedbackScores(null);
+                  setFeedbackSections(null);
+                  void callInterviewAPI("question");
+                }}
+                disabled={loadingAction !== null}
+                className="rounded-xl border-2 border-slate-900 bg-slate-950 px-4 py-3 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loadingAction === "question" ? "Generating..." : "Next Question"}
+              </button>
             </div>
 
             <div className={`mt-4 rounded-2xl border-2 p-4 sm:p-5 ${
@@ -510,7 +731,11 @@ export function InterviewWorkspace() {
               <button
                 type="button"
                 onClick={() => void callInterviewAPI("feedback")}
-                disabled={loadingAction !== null || !answer.trim()}
+                disabled={
+                  loadingAction !== null ||
+                  !answer.trim() ||
+                  credits?.remaining === 0
+                }
                 className="mt-4 w-full rounded-2xl border-2 border-slate-900 bg-slate-950 px-5 py-3.5 font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loadingAction === "feedback"
@@ -584,13 +809,58 @@ export function InterviewWorkspace() {
               </div>
             </div>
 
-            <div className={`mt-4 whitespace-pre-wrap rounded-2xl border-2 px-5 py-5 leading-7 ${
-              theme === "dark"
-                ? "border-slate-500 bg-[#292d33] text-slate-200"
-                : "border-slate-900 bg-slate-50 text-slate-700"
-            }`}>
-              {feedback}
-            </div>
+            {feedbackSections ? (
+              <div className="mt-4 grid gap-4">
+                {[
+                  ["What you did well", feedbackSections.whatYouDidWell, "emerald"],
+                  ["What is missing or incorrect", feedbackSections.whatIsMissingOrIncorrect, "orange"],
+                  ["How to improve", feedbackSections.howToImprove, "sky"],
+                  ["Practical examples", feedbackSections.practicalExamples, "violet"],
+                ].map(([title, content, accent]) => (
+                  <div
+                    key={title}
+                    className={`rounded-2xl border-2 px-5 py-5 leading-7 ${
+                      theme === "dark"
+                        ? "border-slate-500 bg-[#292d33] text-slate-200"
+                        : "border-slate-900 bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    <h3 className={`mb-2 text-lg font-black ${
+                      accent === "emerald"
+                        ? "text-emerald-600"
+                        : accent === "orange"
+                          ? "text-orange-600"
+                          : accent === "sky"
+                            ? "text-sky-600"
+                            : "text-violet-600"
+                    }`}>
+                      {title}
+                    </h3>
+                    <div className="whitespace-pre-wrap">{content}</div>
+                  </div>
+                ))}
+                <div className={`rounded-2xl border-2 px-5 py-5 leading-7 ${
+                  theme === "dark"
+                    ? "border-amber-300 bg-amber-950/40 text-amber-100"
+                    : "border-slate-900 bg-amber-50 text-slate-800"
+                }`}>
+                  <h3 className="mb-2 text-lg font-black text-amber-600">
+                    A better sample answer
+                  </h3>
+                  <div className="whitespace-pre-wrap font-medium">
+                    {feedbackSections.betterSampleAnswer}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className={`mt-4 whitespace-pre-wrap rounded-2xl border-2 px-5 py-5 leading-7 ${
+                theme === "dark"
+                  ? "border-slate-500 bg-[#292d33] text-slate-200"
+                  : "border-slate-900 bg-slate-50 text-slate-700"
+              }`}>
+                {feedback}
+              </div>
+            )}
           </section>
         )}
 
