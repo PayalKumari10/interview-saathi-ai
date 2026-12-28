@@ -42,7 +42,6 @@ const topics = [
   "Generative AI",
   "AI Engineering",
 ];
-const roles = ["SDE", "Cloud Engineer", "DevOps Engineer", "Data Engineer", "AI Engineer"];
 const languages = ["English", "Hindi", "Hinglish"];
 
 const topicStyles: Record<string, string> = {
@@ -65,7 +64,6 @@ const topicStyles: Record<string, string> = {
 
 export function InterviewWorkspace() {
   const [topic, setTopic] = useState("Java");
-  const [role, setRole] = useState("");
   const [language, setLanguage] = useState("English");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -153,7 +151,6 @@ export function InterviewWorkspace() {
           action,
           topic: selectedTopic,
           language: selectedLanguage,
-          role: role || undefined,
           question,
           answer,
           text: feedback,
@@ -548,45 +545,6 @@ export function InterviewWorkspace() {
                           ? "◎"
                           : "♟"}
                 </span>
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <h2 className={`mt-7 text-2xl font-semibold ${theme === "dark" ? "text-slate-100" : "text-slate-950"}`}>
-            Role (optional)
-          </h2>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setRole("")}
-              className={`rounded-full border-2 px-5 py-2.5 text-center font-semibold transition ${
-                role === ""
-                  ? theme === "dark"
-                    ? "border-orange-400 bg-orange-950/70 text-orange-100"
-                    : "border-orange-500 bg-orange-100 text-slate-950"
-                  : theme === "dark"
-                    ? "border-slate-500 bg-[#292d33] text-slate-100"
-                    : "border-slate-400 bg-white text-slate-950"
-              }`}
-            >
-              Any Role
-            </button>
-            {roles.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setRole(item)}
-                className={`rounded-full border-2 px-5 py-2.5 text-center font-semibold transition ${
-                  role === item
-                    ? theme === "dark"
-                      ? "border-orange-400 bg-orange-950/70 text-orange-100"
-                      : "border-orange-500 bg-orange-100 text-slate-950"
-                    : theme === "dark"
-                      ? "border-slate-500 bg-[#292d33] text-slate-100"
-                      : "border-slate-400 bg-white text-slate-950"
-                }`}
-              >
                 {item}
               </button>
             ))}

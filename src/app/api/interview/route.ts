@@ -23,7 +23,6 @@ type InterviewRequest = {
   action?: InterviewAction;
   topic?: string;
   language?: string;
-  role?: string;
   question?: string;
   answer?: string;
   text?: string;
@@ -53,14 +52,6 @@ const allowedTopics = new Set([
   "AI Engineering",
 ]);
 const allowedLanguages = new Set(["English", "Hindi", "Hinglish"]);
-const allowedRoles = new Set([
-  "SDE",
-  "Cloud Engineer",
-  "DevOps Engineer",
-  "Data Engineer",
-  "AI Engineer",
-]);
-
 function getPracticeUser(request: NextRequest) {
   const cookieValue = request.cookies.get("interview-practice-id")?.value;
   if (cookieValue) {
@@ -111,7 +102,7 @@ function createPrompt(body: InterviewRequest): string | null {
     return [
       "You are an experienced technical interviewer.",
       `Generate one interview question about ${body.topic}.`,
-      body.role ? `Frame the question for an ${body.role} role.` : "Use the topic at a general fresher level.",
+      "Use the topic at a general fresher level.",
       "The question should be suitable for a student or fresher.",
       `Write it in ${body.language}.`,
       "Do not include the answer or hints.",
@@ -128,7 +119,6 @@ function createPrompt(body: InterviewRequest): string | null {
       "You are an experienced interview mentor.",
       "Evaluate the candidate's answer honestly and practically.",
       `Topic: ${body.topic}`,
-      body.role ? `Role context: ${body.role}` : "Role context: general",
       `Language: ${body.language}`,
       `Question: ${body.question}`,
       `Candidate's answer: ${body.answer}`,
@@ -226,12 +216,6 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "Choose a valid topic and language." },
-        { status: 400 },
-      );
-    }
-    if (body.role && !allowedRoles.has(body.role)) {
-      return NextResponse.json(
-        { error: "Choose a valid role." },
         { status: 400 },
       );
     }

@@ -12,6 +12,7 @@ type UserCreditState = {
 type CreditStore = Record<string, UserCreditState>;
 
 const storagePath = path.join(process.cwd(), ".data", "daily-credits.json");
+let memoryStore: CreditStore = {};
 
 function istDay(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -42,15 +43,22 @@ export function nextIstReset(now = new Date()) {
 
 function readStore(): CreditStore {
   try {
-    return JSON.parse(readFileSync(storagePath, "utf8")) as CreditStore;
+    const fileStore = JSON.parse(readFileSync(storagePath, "utf8")) as CreditStore;
+    return { ...fileStore, ...memoryStore };
   } catch {
-    return {};
+    return memoryStore;
   }
 }
 
 function writeStore(store: CreditStore) {
-  mkdirSync(path.dirname(storagePath), { recursive: true });
-  writeFileSync(storagePath, JSON.stringify(store), "utf8");
+  memoryStore = store;
+  try {
+    mkdirSync(path.dirname(storagePath), { recursive: true });
+    writeFileSync(storagePath, JSON.stringify(store), "utf8");
+  } catch {
+    // Serverless deployments may have a read-only filesystem. Keep quota
+    // state in memory for the lifetime of this process instead of returning 500.
+  }
 }
 
 function resetIfNeeded(userId: string, store: CreditStore) {
